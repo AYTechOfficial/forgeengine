@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+/* ════════════════════════════════════════════════════════════════
+   FORGE — Ultra-Premium Design System (Phase 11)
+
+   Direction: a dark, glassy near-black command deck — the era of
+   superintelligent agents. Violet→cyan signature gradient, soft
+   glows and blur, monospace data panels, materialize-in cards,
+   pulsing status chips, streaming-text motion.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Surfaces — near-black with a cold cast */
+  --forge-void: #04040a;
+  --forge-deep: #07070f;
+  --forge-panel: rgba(13, 14, 26, 0.55);
+  --forge-panel-solid: #0b0c16;
+  --forge-line: rgba(148, 163, 255, 0.1);
+  --forge-line-bright: rgba(148, 163, 255, 0.22);
+
+  /* Signature gradient */
+  --forge-violet: #8b5cf6;
+  --forge-cyan: #22d3ee;
+  --forge-pink: #e879f9;
+  --forge-grad: linear-gradient(120deg, #8b5cf6 0%, #6366f1 45%, #22d3ee 100%);
+
+  /* Text ramp */
+  --forge-text: #e8eaf6;
+  --forge-text-dim: #9aa1c0;
+  --forge-text-faint: #5d6485;
+
+  /* Status accents */
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --err: #fb7185;
+
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas,
+    monospace;
+}
+
+/* ── Base ──────────────────────────────────────────────────────── */
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--forge-void);
+  color: var(--forge-text);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+  color: #fff;
+}
+
+/* Slim, glowing scrollbars */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.25);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.4);
+}
+
+/* ── Ambient background (mounted once in layout) ─────────────── */
+
+.forge-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52rem 34rem at 12% -8%,
+      rgba(109, 40, 217, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      44rem 30rem at 92% 8%,
+      rgba(34, 211, 238, 0.13),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 36rem at 55% 115%,
+      rgba(99, 102, 241, 0.12),
+      transparent 62%
+    ),
+    var(--forge-void);
+}
+.forge-ambient::before {
+  /* Fine engineering grid, masked to the corners */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(
+    75rem 50rem at 50% 20%,
+    rgba(0, 0, 0, 0.8),
+    transparent 75%
+  );
+}
+.forge-ambient::after {
+  /* Slow aurora drift */
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(
+    from 180deg at 50% 50%,
+    rgba(139, 92, 246, 0.06),
+    transparent 30%,
+    rgba(34, 211, 238, 0.05) 55%,
+    transparent 80%,
+    rgba(139, 92, 246, 0.06)
+  );
+  animation: aurora 46s linear infinite;
+  filter: blur(30px);
+}
+
+/* ── Glass panels ─────────────────────────────────────────────── */
+
+.glass {
+  position: relative;
+  background: var(--forge-panel);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid var(--forge-line);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 24px 60px -28px rgba(0, 0, 0, 0.8);
+}
+/* Gradient hairline that lights the top edge */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(139, 92, 246, 0.55),
+    rgba(34, 211, 238, 0.5),
+    transparent
+  );
+  opacity: 0.7;
+}
+
+.glass-hover {
+  transition:
+    transform 0.35s cubic-bezier(0.21, 1, 0.32, 1),
+    border-color 0.35s,
+    box-shadow 0.35s;
+}
+.glass-hover:hover {
+  transform: translateY(-3px);
+  border-color: var(--forge-line-bright);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.07) inset,
+    0 30px 70px -26px rgba(0, 0, 0, 0.85),
+    0 0 34px -8px rgba(139, 92, 246, 0.28);
+}
+
+/* ── Signature text & accents ─────────────────────────────────── */
+
+.gradient-text {
+  background: var(--forge-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.label-caps {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--forge-text-faint);
+}
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+
+.btn-primary {
+  position: relative;
+  border-radius: 0.9rem;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f2f0ff;
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.28),
+    rgba(34, 211, 238, 0.2)
+  );
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 0 0 0 rgba(139, 92, 246, 0),
+    0 10px 30px -12px rgba(139, 92, 246, 0.5);
+  transition: all 0.3s cubic-bezier(0.21, 1, 0.32, 1);
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow:
+    0 0 24px -4px rgba(139, 92, 246, 0.55),
+    0 14px 36px -12px rgba(34, 211, 238, 0.4);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.985);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  filter: saturate(0.5);
+  pointer-events: none;
+}
+
+.btn-ghost {
+  border-radius: 0.9rem;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--forge-text-dim);
+  background: rgba(20, 21, 37, 0.6);
+  border: 1px solid var(--forge-line);
+  transition: all 0.25s;
+}
+.btn-ghost:hover {
+  color: var(--forge-text);
+  border-color: var(--forge-line-bright);
+  background: rgba(30, 32, 54, 0.7);
+}
+
+/* ── Motion library ───────────────────────────────────────────── */
+
+@keyframes materialize {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+.materialize {
+  animation: materialize 0.6s cubic-bezier(0.21, 1, 0.32, 1) both;
+}
+
+@keyframes aurora {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes chipblink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(139, 92, 246, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: typing-dot 1.2s ease-in-out infinite;
+}
+
+/* Progress bar: drifting gradient energy */
+.progress-energy {
+  background: linear-gradient(90deg, #8b5cf6, #6366f1, #22d3ee, #8b5cf6);
+  background-size: 200% 100%;
+  animation: shimmer 2.2s linear infinite;
+  box-shadow:
+    0 0 18px -2px rgba(99, 102, 241, 0.7),
+    0 0 6px rgba(34, 211, 238, 0.5);
+}
+
+/* Terminal sheen */
+.terminal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

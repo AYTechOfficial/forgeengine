@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================================
+    // Phase 2 — Authentication
+    // ============================================================
+    // Each user owns a single profile doc at /users/{uid}.
+    // The private GitHub token lives at /users/{uid}/private/github and
+    // is NEVER readable or writable from the client — only the Admin
+    // SDK (bypasses rules) writes it server-side.
+
+    // Public-ish user profile: owner can read + write own doc.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid;
+
+      // Private subcollection: hard deny from the client in all cases.
+      // The Admin SDK is not subject to these rules.
+      match /private/{docId} {
+        allow read, write: if false;
+      }
+
+      // Phase 11: credit ledger events (owner-readable for the live
+      // meter; only the server/Admin SDK writes them).
+      match /creditEvents/{eventId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+
+    // ============================================================
+    // Phase 3 — Dashboard & Data Model
+    // ============================================================
+    // Projects are top-level docs owned by a single user. The ownerUid
+    // field is the source of truth for isolation. A user may only
+    // read/write projects where ownerUid == their auth uid, and may
+    // only CREATE projects where the new doc's ownerUid == their uid.
+
+    match /projects/{projectId} {
+      // Read own projects, or projects opted into the public gallery
+      // (Phase 11). Write access stays owner-only below.
+      allow read: if request.auth != null
+        && (resource.data.ownerUid == request.auth.uid
+            || resource.data.isPublic == true);
+
+      // Create: must be signed in and set ownerUid to self.
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid;
+
+      // Update / Delete: must own the existing doc.
+      allow update, delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+
+      // Sub-agents under a project: gate on the PARENT project's
+      // owner. For list/query operations this costs exactly one
+      // get() per query (instead of per-doc resource.data checks,
+      // which the emulator cannot stream). Doc-scoped writes still
+      // verify ownerUid on the agent doc itself.
+      match /agents/{agentId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid;
+
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid;
+
+        allow update, delete: if request.auth != null
+          && resource.data.ownerUid == request.auth.uid;
+
+        // Checkpoints (Phase 11): same parent-project gate.
+        match /checkpoints/{checkpointId} {
+          allow read: if request.auth != null
+            && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid;
+          allow create: if request.auth != null
+            && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid
+            && request.resource.data.ownerUid == request.auth.uid;
+          allow update, delete: if false; // checkpoints are immutable
+        }
+
+        // Logs under an agent: same parent-project gate.
+        match /logs/{logId} {
+          allow read: if request.auth != null
+            && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid;
+
+          allow create: if request.auth != null
+            && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid
+            && request.resource.data.ownerUid == request.auth.uid;
+
+          allow update, delete: if request.auth != null
+            && resource.data.ownerUid == request.auth.uid;
+        }
+      }
+    }
+
+    // Default-deny everything else (later phases open specific paths).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
